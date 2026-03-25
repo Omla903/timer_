@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Countdown Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400&family=Playfair+Display:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --text: #1C1C1E;
+    --subtext: #8E8E93;
+    --accent: #0071E3;
+    --timer-color: #1C1C1E;
+    --label-color: #8E8E93;
+    --btn-bg: rgba(0,0,0,0.05);
+    --btn-hover: rgba(0,0,0,0.10);
+    --border: rgba(0,0,0,0.08);
+    --input-bg: rgba(0,0,0,0.04);
+    --danger: #FF3B30;
+    --warning: #FF9500;
+    --success: #34C759;
+    --font: 'Inter', sans-serif;
+    --timer-font: 'Inter', sans-serif;
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body.dark {
+    --bg: #1C1C1E;
+    --surface: #2C2C2E;
+    --text: #F5F5F7;
+    --subtext: #8E8E93;
+    --btn-bg: rgba(255,255,255,0.07);
+    --btn-hover: rgba(255,255,255,0.13);
+    --border: rgba(255,255,255,0.08);
+    --input-bg: rgba(255,255,255,0.06);
+    --timer-color: #F5F5F7;
+    --label-color: #636366;
+  }
+
+  body.hc {
+    --bg: #000000;
+    --surface: #111111;
+    --text: #FFFFFF;
+    --subtext: #AAAAAA;
+    --btn-bg: rgba(255,255,255,0.1);
+    --btn-hover: rgba(255,255,255,0.2);
+    --border: rgba(255,255,255,0.15);
+    --input-bg: rgba(255,255,255,0.08);
+    --timer-color: #FFFFFF;
+    --label-color: #888888;
+    --accent: #00D1FF;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    transition: background var(--transition), color var(--transition);
+    overflow-x: hidden;
+  }
+
+  #app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px 60px;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeIn 0.7s cubic-bezier(0.4,0,0.2,1) 0.1s forwards;
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Header ── */
+  #header {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 48px;
+  }
+
+  #app-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--subtext);
+  }
+
+  #header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 100px;
+    background: var(--btn-bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition), transform 0.15s;
+    white-space: nowrap;
+    outline: none;
+  }
+  .btn:hover { background: var(--btn-hover); }
+  .btn:active { transform: scale(0.97); }
+  .btn.icon-btn { padding: 8px; border-radius: 50%; width: 36px; height: 36px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { opacity: 0.88; background: var(--accent); }
+  .btn.danger-ghost { color: var(--danger); }
+  .btn.danger-ghost:hover { background: rgba(255,59,48,0.1); }
+  .btn.sm { padding: 5px 12px; font-size: 12px; }
+
+  /* ── Main layout ── */
+  #main {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 48px;
+  }
+
+  /* ── Session label ── */
+  #session-label-wrap {
+    text-align: center;
+  }
+
+  #session-label {
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--label-color);
+    background: none;
+    border: none;
+    outline: none;
+    text-align: center;
+    font-family: var(--font);
+    cursor: text;
+    transition: color var(--transition);
+    min-width: 100px;
+  }
+  #session-label::placeholder { color: var(--subtext); opacity: 0.5; }
+
+  /* ── Timer face ── */
+  #timer-face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+  }
+
+  #arc-canvas {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  #timer-digits {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .digit-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .digit-slot {
+    font-size: clamp(72px, 14vw, 160px);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-family: var(--timer-font);
+    color: var(--timer-color);
+    transition: color 0.6s ease;
+    user-select: none;
+    position: relative;
+    min-width: 0.6em;
+    text-align: center;
+  }
+
+  .digit-inner {
+    display: inline-block;
+    transition: transform 0.25s cubic-bezier(0.4,0,0.2,1), opacity 0.25s;
+  }
+
+  .digit-inner.flip-out {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  .digit-inner.flip-in {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  .separator {
+    font-size: clamp(56px, 10vw, 120px);
+    font-weight: 200;
+    color: var(--subtext);
+    line-height: 1;
+    padding: 0 2px;
+    opacity: 0.5;
+    font-family: var(--timer-font);
+    align-self: flex-start;
+    padding-top: 0.04em;
+    transition: opacity 0.6s;
+  }
+
+  /* ── Color states ── */
+  .state-warning .digit-slot { color: var(--warning) !important; }
+  .state-danger .digit-slot { color: var(--danger) !important; }
+  .state-done .digit-slot { color: var(--success) !important; }
+
+  /* ── Alert flash overlay ── */
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 900;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  #alert-banner {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface);
+    color: var(--text);
+    padding: 14px 28px;
+    border-radius: 100px;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 950;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  #alert-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── Done overlay ── */
+  #done-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    z-index: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+
+  #done-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+    animation: doneIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes doneIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  #done-overlay .done-text {
+    font-size: clamp(40px, 8vw, 80px);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--success);
+    font-family: var(--timer-font);
+  }
+
+  #done-overlay .done-sub {
+    font-size: 16px;
+    color: var(--subtext);
+  }
+
+  /* ── Controls ── */
+  #controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+  }
+
+  #time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .time-input-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .time-input-group label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--subtext);
+  }
+
+  .time-input {
+    width: 72px;
+    height: 48px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: 300;
+    text-align: center;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    -moz-appearance: textfield;
+  }
+  .time-input::-webkit-inner-spin-button,
+  .time-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .time-input:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+
+  .input-sep {
+    font-size: 22px;
+    font-weight: 200;
+    color: var(--subtext);
+    padding-bottom: 18px;
+  }
+
+  #primary-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .control-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    background: var(--btn-bg);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--transition), transform 0.15s;
+    outline: none;
+  }
+  .control-btn:hover { background: var(--btn-hover); }
+  .control-btn:active { transform: scale(0.93); }
+  .control-btn.play-btn {
+    width: 72px;
+    height: 72px;
+    background: var(--accent);
+    color: #fff;
+  }
+  .control-btn.play-btn:hover { opacity: 0.88; background: var(--accent); }
+  .control-btn svg { pointer-events: none; }
+
+  /* ── Settings panel ── */
+  #settings-panel {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+
+  @media (max-width: 600px) {
+    #settings-panel { grid-template-columns: 1fr; }
+  }
+
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .settings-section h3 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--subtext);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  /* ── Select / Option row ── */
+  .option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .option-row label {
+    font-size: 13px;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  .styled-select {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 6px 10px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .styled-select:focus { border-color: var(--accent); }
+
+  /* ── Toggle ── */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .toggle {
+    width: 36px;
+    height: 22px;
+    background: var(--border);
+    border-radius: 100px;
+    position: relative;
+    transition: background 0.25s;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.25s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(14px); }
+
+  /* ── Volume ── */
+  .volume-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .volume-row label { font-size: 13px; color: var(--text); white-space: nowrap; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+    flex: 1;
+    transition: background 0.2s;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* ── Color hex input ── */
+  .color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="color"] {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px;
+    background: var(--input-bg);
+    cursor: pointer;
+    outline: none;
+  }
+  .hex-input {
+    width: 80px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 5px 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .hex-input:focus { border-color: var(--accent); }
+
+  /* ── Alerts section ── */
+  #alerts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .alert-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+
+  .alert-item .alert-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .alert-item .alert-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .alert-item .alert-label { font-weight: 500; color: var(--text); }
+  .alert-item .alert-meta { font-size: 11px; color: var(--subtext); }
+
+  .alert-item .del-btn {
+    background: none;
+    border: none;
+    color: var(--subtext);
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    transition: color 0.2s;
+  }
+  .alert-item .del-btn:hover { color: var(--danger); }
+
+  #add-alert-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #add-alert-form .form-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mini-input {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 6px 8px;
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 0;
+  }
+  .mini-input:focus { border-color: var(--accent); }
+
+  /* ── Presets ── */
+  #presets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .preset-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .preset-item:hover { background: var(--btn-hover); border-color: var(--accent); }
+  .preset-item .preset-name { flex: 1; font-weight: 500; }
+  .preset-item .preset-time { color: var(--subtext); font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Keyboard shortcuts ── */
+  #shortcuts-hint {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .shortcut {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--subtext);
+  }
+
+  .shortcut kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    background: var(--btn-bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  /* ── Fullscreen / Presentation mode ── */
+  body.presentation-mode #app {
+    padding: 0;
+    justify-content: center;
+  }
+  body.presentation-mode #header,
+  body.presentation-mode #controls,
+  body.presentation-mode #settings-panel,
+  body.presentation-mode #shortcuts-hint,
+  body.presentation-mode #presets-wrap,
+  body.presentation-mode #footer {
+    display: none !important;
+  }
+  body.presentation-mode #main {
+    height: 100vh;
+    justify-content: center;
+    gap: 20px;
+  }
+  body.presentation-mode #timer-face {
+    transform: scale(1.15);
+  }
+
+  /* ── Pulse animation for done ── */
+  @keyframes pulseBg {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 0.08; }
+  }
+
+  /* ── Footer ── */
+  #footer {
+    margin-top: 40px;
+    font-size: 11px;
+    color: var(--subtext);
+    opacity: 0.5;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Share URL toast ── */
+  #toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Tick animation ── */
+  @keyframes tickPulse {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.98); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .ticking { animation: tickPulse 1s ease-in-out; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <div id="header">
+    <span id="app-title">Countdown</span>
+    <div id="header-actions">
+      <button class="btn sm" id="btn-share" title="Copy shareable URL">Share</button>
+      <button class="btn sm" id="btn-theme-toggle">Theme</button>
+      <button class="btn sm" id="btn-present" title="Enter presentation mode (F)">Present</button>
+    </div>
+  </div>
+
+  <!-- Main area -->
+  <div id="main">
+
+    <!-- Session label -->
+    <div id="session-label-wrap">
+      <input id="session-label" type="text" placeholder="Session Title" maxlength="50" spellcheck="false">
+    </div>
+
+    <!-- Timer face -->
+    <div id="timer-face">
+      <canvas id="arc-canvas" width="500" height="500" style="opacity:0;"></canvas>
+      <div id="timer-digits">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Primary controls -->
+    <div id="controls">
+      <div id="time-inputs">
+        <div class="time-input-group">
+          <label>HH</label>
+          <input class="time-input" id="input-h" type="number" min="0" max="99" value="0">
+        </div>
+        <span class="input-sep">:</span>
+        <div class="time-input-group">
+          <label>MM</label>
+          <input class="time-input" id="input-m" type="number" min="0" max="59" value="25">
+        </div>
+        <span class="input-sep">:</span>
+        <div class="time-input-group">
+          <label>SS</label>
+          <input class="time-input" id="input-s" type="number" min="0" max="59" value="0">
+        </div>
+      </div>
+
+      <div id="primary-controls">
+        <button class="control-btn" id="btn-reset" title="Reset (R)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button class="control-btn play-btn" id="btn-play" title="Start / Pause (Space)">
+          <svg id="icon-play" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+          <svg id="icon-pause" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+        </button>
+        <button class="control-btn" id="btn-mute" title="Mute (M)">
+          <svg id="icon-vol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-mute" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Volume -->
+      <div class="volume-row" style="width:260px">
+        <label>Vol</label>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.6">
+      </div>
+    </div>
+
+    <!-- Settings panel -->
+    <div id="settings-panel">
+
+      <!-- Left: Appearance -->
+      <div class="settings-section">
+        <h3>Appearance</h3>
+
+        <div class="option-row">
+          <label>Theme</label>
+          <select class="styled-select" id="sel-theme">
+            <option value="light">Minimal Light</option>
+            <option value="dark">Stage Dark</option>
+            <option value="hc">High Contrast</option>
+          </select>
+        </div>
+
+        <div class="option-row">
+          <label>Font</label>
+          <select class="styled-select" id="sel-font">
+            <option value="inter">Inter</option>
+            <option value="mono">JetBrains Mono</option>
+            <option value="playfair">Playfair Display</option>
+            <option value="dm">DM Sans</option>
+          </select>
+        </div>
+
+        <div class="option-row">
+          <label>Format</label>
+          <select class="styled-select" id="sel-format">
+            <option value="auto">Auto</option>
+            <option value="mmss">MM:SS</option>
+            <option value="hhmmss">HH:MM:SS</option>
+            <option value="seconds">Seconds</option>
+          </select>
+        </div>
+
+        <div class="option-row">
+          <label>Progress Arc</label>
+          <div class="toggle-wrap" id="toggle-arc">
+            <div class="toggle" id="tog-arc"></div>
+          </div>
+        </div>
+
+        <div class="option-row">
+          <label>Auto Loop</label>
+          <div class="toggle-wrap" id="toggle-loop">
+            <div class="toggle" id="tog-loop"></div>
+          </div>
+        </div>
+
+        <div class="option-row">
+          <label>Accent Color</label>
+          <div class="color-row">
+            <input type="color" id="color-accent" value="#0071E3">
+            <input type="text" class="hex-input" id="hex-accent" value="#0071E3" maxlength="7" placeholder="#hex">
+          </div>
+        </div>
+
+        <div class="option-row">
+          <label>Warn at (s)</label>
+          <input class="mini-input" type="number" id="warn-thresh" value="300" min="0" style="width:70px">
+        </div>
+
+        <div class="option-row">
+          <label>Danger at (s)</label>
+          <input class="mini-input" type="number" id="danger-thresh" value="60" min="0" style="width:70px">
+        </div>
+      </div>
+
+      <!-- Right: Alerts + Presets -->
+      <div class="settings-section">
+        <h3>Alerts</h3>
+
+        <div id="alerts-list"></div>
+
+        <div id="add-alert-form">
+          <div class="form-row">
+            <input class="mini-input" type="text" id="al-label" placeholder="Label" style="flex:1;min-width:80px">
+            <input class="mini-input" type="number" id="al-time" placeholder="Sec" style="width:60px" min="1">
+            <select class="mini-input styled-select" id="al-sound">
+              <option value="chime">Chime</option>
+              <option value="pulse">Pulse</option>
+              <option value="beep">Beep</option>
+            </select>
+          </div>
+          <button class="btn sm" id="btn-add-alert">+ Add Alert</button>
+        </div>
+
+        <h3 style="margin-top:8px">Presets</h3>
+        <div id="presets-list"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input class="mini-input" type="text" id="preset-name" placeholder="Preset name" style="flex:1;min-width:100px">
+          <button class="btn sm" id="btn-save-preset">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard shortcuts -->
+    <div id="shortcuts-hint">
+      <span class="shortcut"><kbd>Space</kbd>Play / Pause</span>
+      <span class="shortcut"><kbd>R</kbd>Reset</span>
+      <span class="shortcut"><kbd>F</kbd>Fullscreen</span>
+      <span class="shortcut"><kbd>M</kbd>Mute</span>
+      <span class="shortcut"><kbd>Esc</kbd>Exit</span>
+    </div>
+
+  </div>
+
+  <div id="footer">All settings saved locally · No data leaves your browser</div>
+</div>
+
+<!-- Overlays -->
+<div id="flash-overlay"></div>
+<div id="alert-banner"></div>
+<div id="done-overlay">
+  <div class="done-text">Time's Up</div>
+  <div class="done-sub" id="done-label-text"></div>
+  <button class="btn primary" id="btn-done-reset" style="margin-top:8px">Reset</button>
+</div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  totalSeconds: 25 * 60,
+  remaining: 25 * 60,
+  running: false,
+  muted: false,
+  volume: 0.6,
+  theme: 'light',
+  font: 'inter',
+  format: 'auto',
+  showArc: true,
+  autoLoop: false,
+  accentColor: '#0071E3',
+  warnThresh: 300,
+  dangerThresh: 60,
+  sessionLabel: '',
+  alerts: [],
+  presets: [],
+  firedAlerts: new Set(),
+  colorState: 'normal',
+  intervalId: null,
+};
+
+const FONTS = {
+  inter: "'Inter', sans-serif",
+  mono: "'JetBrains Mono', monospace",
+  playfair: "'Playfair Display', serif",
+  dm: "'DM Sans', sans-serif",
+};
+
+// ═══════════════════════════════════════════════════════
+// WEB AUDIO
+// ═══════════════════════════════════════════════════════
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTone(opts = {}) {
+  if (state.muted) return;
+  const ctx = getAudioCtx();
+  const { type = 'sine', freq = 440, freq2, dur = 0.4, gain = 0.4, delay = 0 } = opts;
+  const vol = state.volume * gain;
+
+  const osc = ctx.createOscillator();
+  const gainNode = ctx.createGain();
+  osc.connect(gainNode);
+  gainNode.connect(ctx.destination);
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+  if (freq2) osc.frequency.exponentialRampToValueAtTime(freq2, ctx.currentTime + delay + dur * 0.7);
+
+  gainNode.gain.setValueAtTime(0, ctx.currentTime + delay);
+  gainNode.gain.linearRampToValueAtTime(vol, ctx.currentTime + delay + 0.02);
+  gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+
+  osc.start(ctx.currentTime + delay);
+  osc.stop(ctx.currentTime + delay + dur + 0.05);
+}
+
+function playChime() {
+  playTone({ freq: 880, freq2: 1100, dur: 0.6, gain: 0.3 });
+  playTone({ freq: 1320, dur: 0.5, gain: 0.18, delay: 0.18 });
+}
+
+function playPulse() {
+  playTone({ type: 'triangle', freq: 660, dur: 0.25, gain: 0.35 });
+  playTone({ type: 'triangle', freq: 660, dur: 0.25, gain: 0.35, delay: 0.3 });
+}
+
+function playBeep() {
+  playTone({ type: 'square', freq: 800, dur: 0.12, gain: 0.25 });
+}
+
+function playTripleBeep() {
+  [0, 0.15, 0.30].forEach(d => playTone({ type: 'square', freq: 900, dur: 0.1, gain: 0.3, delay: d }));
+}
+
+function playTick() {
+  playTone({ type: 'sine', freq: 1200, dur: 0.06, gain: 0.15 });
+}
+
+function playTimesUp() {
+  // macOS-style gentle ascending sequence
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((f, i) => {
+    playTone({ type: 'sine', freq: f, dur: 0.55, gain: 0.28, delay: i * 0.22 });
+  });
+}
+
+function playAlertSound(type) {
+  if (type === 'chime') playChime();
+  else if (type === 'pulse') playPulse();
+  else playBeep();
+}
+
+// ═══════════════════════════════════════════════════════
+// DOM REFERENCES
+// ═══════════════════════════════════════════════════════
+const $digits      = document.getElementById('timer-digits');
+const $arcCanvas   = document.getElementById('arc-canvas');
+const $flashOver   = document.getElementById('flash-overlay');
+const $alertBanner = document.getElementById('alert-banner');
+const $doneOverlay = document.getElementById('done-overlay');
+const $doneLbl     = document.getElementById('done-label-text');
+const $toast       = document.getElementById('toast');
+const $playBtn     = document.getElementById('btn-play');
+const $iconPlay    = document.getElementById('icon-play');
+const $iconPause   = document.getElementById('icon-pause');
+const $iconVol     = document.getElementById('icon-vol');
+const $iconMute    = document.getElementById('icon-mute');
+const $inputH      = document.getElementById('input-h');
+const $inputM      = document.getElementById('input-m');
+const $inputS      = document.getElementById('input-s');
+const $volSlider   = document.getElementById('volume-slider');
+const $selTheme    = document.getElementById('sel-theme');
+const $selFont     = document.getElementById('sel-font');
+const $selFormat   = document.getElementById('sel-format');
+const $togArc      = document.getElementById('tog-arc');
+const $togLoop     = document.getElementById('tog-loop');
+const $colorAccent = document.getElementById('color-accent');
+const $hexAccent   = document.getElementById('hex-accent');
+const $warnThresh  = document.getElementById('warn-thresh');
+const $dangerThresh= document.getElementById('danger-thresh');
+const $sessionLbl  = document.getElementById('session-label');
+const $alertsList  = document.getElementById('alerts-list');
+const $presetsList = document.getElementById('presets-list');
+const $alLabel     = document.getElementById('al-label');
+const $alTime      = document.getElementById('al-time');
+const $alSound     = document.getElementById('al-sound');
+const $presetName  = document.getElementById('preset-name');
+
+// Arc canvas context
+const arcCtx = $arcCanvas.getContext('2d');
+
+// ═══════════════════════════════════════════════════════
+// DIGIT DISPLAY
+// ═══════════════════════════════════════════════════════
+let prevParts = [];
+
+function formatTime(secs) {
+  const fmt = state.format;
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+
+  if (fmt === 'seconds') {
+    return { parts: [String(secs).padStart(2,'0')], seps: [] };
+  }
+  if (fmt === 'mmss' || (fmt === 'auto' && secs < 3600)) {
+    return {
+      parts: [String(m).padStart(2,'0'), String(s).padStart(2,'0')],
+      seps: [':']
+    };
+  }
+  return {
+    parts: [String(h).padStart(2,'0'), String(m).padStart(2,'0'), String(s).padStart(2,'0')],
+    seps: [':', ':']
+  };
+}
+
+function buildDigitHTML(parts, seps) {
+  let html = '';
+  parts.forEach((p, i) => {
+    html += `<div class="digit-group">`;
+    [...p].forEach((ch, ci) => {
+      html += `<span class="digit-slot"><span class="digit-inner" data-idx="${i}-${ci}">${ch}</span></span>`;
+    });
+    html += `</div>`;
+    if (seps[i]) html += `<span class="separator">${seps[i]}</span>`;
+  });
+  return html;
+}
+
+function initDigits() {
+  const { parts, seps } = formatTime(state.remaining);
+  $digits.innerHTML = buildDigitHTML(parts, seps);
+  prevParts = parts;
+  updateColorState();
+}
+
+function animateDigit(el, newVal) {
+  if (el.textContent === newVal) return;
+  el.classList.add('flip-out');
+  setTimeout(() => {
+    el.textContent = newVal;
+    el.classList.remove('flip-out');
+    el.classList.add('flip-in');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.classList.remove('flip-in');
+    }));
+  }, 120);
+}
+
+function updateDigits() {
+  const { parts, seps } = formatTime(state.remaining);
+
+  // Rebuild if structure changed (e.g. format switch, crossing hour boundary)
+  if (parts.length !== prevParts.length || parts.some((p,i) => p.length !== (prevParts[i]||'').length)) {
+    initDigits();
+    prevParts = parts;
+    return;
+  }
+
+  parts.forEach((p, i) => {
+    [...p].forEach((ch, ci) => {
+      const prev = prevParts[i]?.[ci];
+      if (ch !== prev) {
+        const el = $digits.querySelector(`[data-idx="${i}-${ci}"]`);
+        if (el) animateDigit(el, ch);
+      }
+    });
+  });
+
+  prevParts = parts;
+  updateColorState();
+}
+
+// ═══════════════════════════════════════════════════════
+// COLOR STATE
+// ═══════════════════════════════════════════════════════
+function updateColorState() {
+  const r = state.remaining;
+  const face = document.getElementById('timer-face');
+  face.classList.remove('state-warning','state-danger','state-done');
+
+  let newState = 'normal';
+  if (state.remaining === 0 && !state.running) newState = 'done';
+  else if (r <= state.dangerThresh && r > 0) newState = 'danger';
+  else if (r <= state.warnThresh && r > 0) newState = 'warning';
+
+  if (newState !== state.colorState) {
+    state.colorState = newState;
+    if (newState === 'warning') face.classList.add('state-warning');
+    else if (newState === 'danger') face.classList.add('state-danger');
+    else if (newState === 'done') face.classList.add('state-done');
+  } else {
+    if (newState === 'warning') face.classList.add('state-warning');
+    else if (newState === 'danger') face.classList.add('state-danger');
+    else if (newState === 'done') face.classList.add('state-done');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// ARC PROGRESS
+// ═══════════════════════════════════════════════════════
+function drawArc() {
+  if (!state.showArc || state.totalSeconds === 0) {
+    $arcCanvas.style.opacity = '0';
+    return;
+  }
+  $arcCanvas.style.opacity = '1';
+
+  const size = 500;
+  arcCtx.clearRect(0, 0, size, size);
+
+  const cx = size / 2, cy = size / 2;
+  const r = 230;
+  const progress = state.totalSeconds > 0 ? (state.totalSeconds - state.remaining) / state.totalSeconds : 0;
+
+  // Track
+  arcCtx.beginPath();
+  arcCtx.arc(cx, cy, r, 0, Math.PI * 2);
+  arcCtx.strokeStyle = 'rgba(128,128,128,0.12)';
+  arcCtx.lineWidth = 3;
+  arcCtx.stroke();
+
+  // Fill
+  if (progress > 0) {
+    arcCtx.beginPath();
+    arcCtx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+    const color = state.colorState === 'danger' ? getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || '#FF3B30'
+                : state.colorState === 'warning' ? '#FF9500'
+                : state.accentColor;
+    arcCtx.strokeStyle = color;
+    arcCtx.lineWidth = 3;
+    arcCtx.lineCap = 'round';
+    arcCtx.stroke();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// TIMER LOGIC
+// ═══════════════════════════════════════════════════════
+function tick() {
+  if (!state.running) return;
+  if (state.remaining <= 0) {
+    finish();
+    return;
+  }
+
+  state.remaining--;
+  updateDigits();
+  drawArc();
+  checkAlerts();
+  checkBuiltInSounds();
+}
+
+function checkBuiltInSounds() {
+  const r = state.remaining;
+  if (r === 10) playTick();
+  if (r <= 9 && r > 0) playTick();
+  if (r === 5) playTripleBeep();
+}
+
+function checkAlerts() {
+  const r = state.remaining;
+  state.alerts.forEach((a, idx) => {
+    if (r === a.time && !state.firedAlerts.has(idx)) {
+      state.firedAlerts.add(idx);
+      playAlertSound(a.sound);
+      showFlash(a.flash || 0.25);
+      showBanner(a.label || 'Alert');
+    }
+  });
+}
+
+function start() {
+  if (state.remaining <= 0) return;
+  state.running = true;
+  state.intervalId = setInterval(tick, 1000);
+  $iconPlay.style.display = 'none';
+  $iconPause.style.display = '';
+}
+
+function pause() {
+  state.running = false;
+  clearInterval(state.intervalId);
+  $iconPlay.style.display = '';
+  $iconPause.style.display = 'none';
+}
+
+function togglePlay() {
+  // Resume AudioContext on first interaction
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  if (state.running) pause();
+  else start();
+}
+
+function reset() {
+  pause();
+  state.firedAlerts = new Set();
+  state.remaining = state.totalSeconds;
+  state.colorState = '';
+  $doneOverlay.classList.remove('show');
+  updateDigits();
+  drawArc();
+}
+
+function finish() {
+  pause();
+  state.remaining = 0;
+  updateDigits();
+  drawArc();
+  playTimesUp();
+  showDoneOverlay();
+  updateColorState();
+
+  if (state.autoLoop) {
+    setTimeout(() => {
+      $doneOverlay.classList.remove('show');
+      state.remaining = state.totalSeconds;
+      state.firedAlerts = new Set();
+      updateDigits();
+      drawArc();
+      setTimeout(start, 800);
+    }, 3500);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// VISUAL FEEDBACK
+// ═══════════════════════════════════════════════════════
+function showFlash(intensity = 0.2) {
+  $flashOver.style.background = 'rgba(255,149,0,' + intensity + ')';
+  $flashOver.style.opacity = '1';
+  setTimeout(() => { $flashOver.style.opacity = '0'; }, 600);
+}
+
+let bannerTimer;
+function showBanner(text) {
+  $alertBanner.textContent = text;
+  $alertBanner.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => $alertBanner.classList.remove('show'), 3000);
+}
+
+function showDoneOverlay() {
+  $doneLbl.textContent = state.sessionLabel || '';
+  $doneOverlay.classList.add('show');
+}
+
+let toastTimer;
+function showToast(text) {
+  $toast.textContent = text;
+  $toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $toast.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS SYNC
+// ═══════════════════════════════════════════════════════
+function applyTheme(t) {
+  state.theme = t;
+  document.body.classList.remove('dark','hc');
+  if (t === 'dark') document.body.classList.add('dark');
+  if (t === 'hc') document.body.classList.add('hc');
+  $selTheme.value = t;
+}
+
+function applyFont(f) {
+  state.font = f;
+  const fontVal = FONTS[f] || FONTS.inter;
+  document.documentElement.style.setProperty('--timer-font', fontVal);
+  document.documentElement.style.setProperty('--font', fontVal);
+  $selFont.value = f;
+}
+
+function applyAccent(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  state.accentColor = hex;
+  document.documentElement.style.setProperty('--accent', hex);
+  $colorAccent.value = hex;
+  $hexAccent.value = hex;
+}
+
+function setToggle(el, on) {
+  if (on) el.classList.add('on');
+  else el.classList.remove('on');
+}
+
+function getInputSeconds() {
+  const h = parseInt($inputH.value) || 0;
+  const m = parseInt($inputM.value) || 0;
+  const s = parseInt($inputS.value) || 0;
+  return h * 3600 + m * 60 + s;
+}
+
+function setInputFromSeconds(secs) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  $inputH.value = h;
+  $inputM.value = m;
+  $inputS.value = s;
+}
+
+// ═══════════════════════════════════════════════════════
+// ALERTS MANAGEMENT
+// ═══════════════════════════════════════════════════════
+function renderAlerts() {
+  $alertsList.innerHTML = '';
+  state.alerts.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'alert-item';
+    const color = a.sound === 'chime' ? '#FF9500' : a.sound === 'pulse' ? '#34C759' : '#0071E3';
+    div.innerHTML = `
+      <div class="alert-dot" style="background:${color}"></div>
+      <div class="alert-info">
+        <span class="alert-label">${a.label || 'Alert'}</span>
+        <span class="alert-meta">${formatSecsLabel(a.time)} · ${a.sound}</span>
+      </div>
+      <button class="del-btn" data-idx="${i}" title="Remove">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>`;
+    $alertsList.appendChild(div);
+  });
+}
+
+function formatSecsLabel(s) {
+  if (s >= 3600) return Math.floor(s/3600)+'h '+Math.floor((s%3600)/60)+'m';
+  if (s >= 60) return Math.floor(s/60)+'m '+(s%60)+'s';
+  return s+'s';
+}
+
+$alertsList.addEventListener('click', e => {
+  const btn = e.target.closest('.del-btn');
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.idx);
+  state.alerts.splice(idx, 1);
+  renderAlerts();
+  save();
+});
+
+document.getElementById('btn-add-alert').addEventListener('click', () => {
+  const label = $alLabel.value.trim() || 'Alert';
+  const time = parseInt($alTime.value);
+  const sound = $alSound.value;
+  if (!time || time < 1) return;
+  state.alerts.push({ label, time, sound, flash: 0.2 });
+  state.alerts.sort((a,b) => b.time - a.time);
+  $alLabel.value = '';
+  $alTime.value = '';
+  renderAlerts();
+  save();
+});
+
+// ═══════════════════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════════════════
+function renderPresets() {
+  $presetsList.innerHTML = '';
+  state.presets.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'preset-item';
+    div.innerHTML = `
+      <span class="preset-name">${p.name}</span>
+      <span class="preset-time">${formatSecsLabel(p.secs)}</span>
+      <button class="del-btn" data-idx="${i}" title="Delete preset" style="background:none;border:none;color:var(--subtext);cursor:pointer;padding:2px;display:flex;align-items:center;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>`;
+    div.addEventListener('click', e => {
+      if (e.target.closest('.del-btn')) {
+        state.presets.splice(i, 1);
+        renderPresets();
+        save();
+        return;
+      }
+      loadPreset(p);
+    });
+    $presetsList.appendChild(div);
+  });
+}
+
+function loadPreset(p) {
+  pause();
+  state.totalSeconds = p.secs;
+  state.remaining = p.secs;
+  setInputFromSeconds(p.secs);
+  if (p.label) { $sessionLbl.value = p.label; state.sessionLabel = p.label; }
+  state.firedAlerts = new Set();
+  initDigits();
+  drawArc();
+  showToast('Preset loaded: ' + p.name);
+}
+
+document.getElementById('btn-save-preset').addEventListener('click', () => {
+  const name = $presetName.value.trim();
+  if (!name) return;
+  const secs = getInputSeconds();
+  if (secs <= 0) return;
+  if (state.presets.length >= 5) state.presets.shift();
+  state.presets.push({ name, secs, label: state.sessionLabel });
+  $presetName.value = '';
+  renderPresets();
+  save();
+  showToast('Preset saved: ' + name);
+});
+
+// ═══════════════════════════════════════════════════════
+// PERSISTENCE
+// ═══════════════════════════════════════════════════════
+function save() {
+  const data = {
+    totalSeconds: state.totalSeconds,
+    theme: state.theme,
+    font: state.font,
+    format: state.format,
+    showArc: state.showArc,
+    autoLoop: state.autoLoop,
+    accentColor: state.accentColor,
+    warnThresh: state.warnThresh,
+    dangerThresh: state.dangerThresh,
+    volume: state.volume,
+    muted: state.muted,
+    sessionLabel: state.sessionLabel,
+    alerts: state.alerts,
+    presets: state.presets,
+  };
+  localStorage.setItem('countdown_v2', JSON.stringify(data));
+}
+
+function load() {
+  // Check URL hash first
+  if (location.hash.length > 1) {
+    try {
+      const decoded = JSON.parse(atob(location.hash.slice(1)));
+      Object.assign(state, decoded);
+      state.remaining = state.totalSeconds;
+      state.running = false;
+      state.firedAlerts = new Set();
+    } catch(e) {}
+  } else {
+    const raw = localStorage.getItem('countdown_v2');
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        Object.assign(state, data);
+        state.remaining = state.totalSeconds;
+        state.running = false;
+        state.firedAlerts = new Set();
+      } catch(e) {}
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// SHARE URL
+// ═══════════════════════════════════════════════════════
+document.getElementById('btn-share').addEventListener('click', () => {
+  const data = {
+    totalSeconds: state.totalSeconds,
+    theme: state.theme,
+    font: state.font,
+    format: state.format,
+    showArc: state.showArc,
+    autoLoop: state.autoLoop,
+    accentColor: state.accentColor,
+    warnThresh: state.warnThresh,
+    dangerThresh: state.dangerThresh,
+    volume: state.volume,
+    sessionLabel: state.sessionLabel,
+    alerts: state.alerts,
+    presets: state.presets,
+  };
+  const hash = '#' + btoa(JSON.stringify(data));
+  const url = location.origin + location.pathname + hash;
+  navigator.clipboard.writeText(url).then(() => showToast('URL copied to clipboard'))
+    .catch(() => { location.hash = hash; showToast('URL updated in address bar'); });
+});
+
+// ═══════════════════════════════════════════════════════
+// FULLSCREEN / PRESENTATION
+// ═══════════════════════════════════════════════════════
+function enterPresentation() {
+  document.body.classList.add('presentation-mode');
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+}
+
+function exitPresentation() {
+  document.body.classList.remove('presentation-mode');
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
+}
+
+document.getElementById('btn-present').addEventListener('click', enterPresentation);
+document.getElementById('btn-done-reset').addEventListener('click', () => {
+  $doneOverlay.classList.remove('show');
+  reset();
+});
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) document.body.classList.remove('presentation-mode');
+});
+
+// ═══════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+  switch(e.key) {
+    case ' ':
+      e.preventDefault();
+      togglePlay();
+      break;
+    case 'r': case 'R':
+      reset();
+      break;
+    case 'f': case 'F':
+      if (document.body.classList.contains('presentation-mode')) exitPresentation();
+      else enterPresentation();
+      break;
+    case 'm': case 'M':
+      toggleMute();
+      break;
+    case 'Escape':
+      exitPresentation();
+      $doneOverlay.classList.remove('show');
+      break;
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// CONTROLS EVENT LISTENERS
+// ═══════════════════════════════════════════════════════
+$playBtn.addEventListener('click', togglePlay);
+
+document.getElementById('btn-reset').addEventListener('click', reset);
+
+function toggleMute() {
+  state.muted = !state.muted;
+  $iconVol.style.display = state.muted ? 'none' : '';
+  $iconMute.style.display = state.muted ? '' : 'none';
+  save();
+}
+document.getElementById('btn-mute').addEventListener('click', toggleMute);
+
+$volSlider.addEventListener('input', e => {
+  state.volume = parseFloat(e.target.value);
+  save();
+});
+
+// Time inputs
+[$inputH, $inputM, $inputS].forEach(inp => {
+  inp.addEventListener('change', () => {
+    pause();
+    const secs = getInputSeconds();
+    state.totalSeconds = secs;
+    state.remaining = secs;
+    state.firedAlerts = new Set();
+    initDigits();
+    drawArc();
+    save();
+  });
+});
+
+// Session label
+$sessionLbl.addEventListener('input', () => {
+  state.sessionLabel = $sessionLbl.value;
+  save();
+});
+
+// Theme
+$selTheme.addEventListener('change', () => { applyTheme($selTheme.value); save(); });
+
+// Font
+$selFont.addEventListener('change', () => { applyFont($selFont.value); save(); });
+
+// Format
+$selFormat.addEventListener('change', () => {
+  state.format = $selFormat.value;
+  initDigits();
+  save();
+});
+
+// Arc toggle
+document.getElementById('toggle-arc').addEventListener('click', () => {
+  state.showArc = !state.showArc;
+  setToggle($togArc, state.showArc);
+  drawArc();
+  save();
+});
+
+// Loop toggle
+document.getElementById('toggle-loop').addEventListener('click', () => {
+  state.autoLoop = !state.autoLoop;
+  setToggle($togLoop, state.autoLoop);
+  save();
+});
+
+// Accent color
+$colorAccent.addEventListener('input', () => { applyAccent($colorAccent.value); save(); drawArc(); });
+$hexAccent.addEventListener('change', () => { applyAccent($hexAccent.value); save(); drawArc(); });
+
+// Thresholds
+$warnThresh.addEventListener('change', () => {
+  state.warnThresh = parseInt($warnThresh.value) || 300;
+  save();
+});
+$dangerThresh.addEventListener('change', () => {
+  state.dangerThresh = parseInt($dangerThresh.value) || 60;
+  save();
+});
+
+// Theme button (cycles)
+const THEMES = ['light', 'dark', 'hc'];
+document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+  const idx = THEMES.indexOf(state.theme);
+  applyTheme(THEMES[(idx + 1) % THEMES.length]);
+  save();
+});
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+function init() {
+  load();
+
+  // Apply loaded state to UI
+  applyTheme(state.theme);
+  applyFont(state.font);
+  applyAccent(state.accentColor);
+  setToggle($togArc, state.showArc);
+  setToggle($togLoop, state.autoLoop);
+  setInputFromSeconds(state.totalSeconds);
+  $volSlider.value = state.volume;
+  $selFormat.value = state.format;
+  $selTheme.value = state.theme;
+  $selFont.value = state.font;
+  $warnThresh.value = state.warnThresh;
+  $dangerThresh.value = state.dangerThresh;
+  $sessionLbl.value = state.sessionLabel || '';
+  $iconVol.style.display = state.muted ? 'none' : '';
+  $iconMute.style.display = state.muted ? '' : 'none';
+
+  // Ensure alerts/presets are arrays
+  if (!Array.isArray(state.alerts)) state.alerts = [];
+  if (!Array.isArray(state.presets)) state.presets = [];
+
+  // Default presets if empty
+  if (state.presets.length === 0) {
+    state.presets = [
+      { name: '5-min Lightning', secs: 300, label: 'Lightning Talk' },
+      { name: '20-min Talk', secs: 1200, label: 'Keynote' },
+      { name: '10-min Q&A', secs: 600, label: 'Q&A' },
+    ];
+  }
+
+  // Default alerts if empty
+  if (state.alerts.length === 0) {
+    state.alerts = [
+      { label: '5 minutes', time: 300, sound: 'chime', flash: 0.15 },
+      { label: '1 minute', time: 60, sound: 'pulse', flash: 0.25 },
+    ];
+  }
+
+  renderAlerts();
+  renderPresets();
+  initDigits();
+  drawArc();
+
+  // Resize arc canvas responsively
+  resizeArc();
+}
+
+function resizeArc() {
+  const face = document.getElementById('timer-face');
+  const w = face.offsetWidth;
+  const size = Math.max(w + 80, 300);
+  $arcCanvas.width = size;
+  $arcCanvas.height = size;
+  drawArc();
+}
+
+window.addEventListener('resize', resizeArc);
+
+init();
+</script>
+</body>
+</html>
