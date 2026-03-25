@@ -193,7 +193,7 @@
 
   .digit-group {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     overflow: hidden;
     position: relative;
@@ -920,7 +920,8 @@
         <div id="add-alert-form">
           <div class="form-row">
             <input class="mini-input" type="text" id="al-label" placeholder="Label" style="flex:1;min-width:80px">
-            <input class="mini-input" type="number" id="al-time" placeholder="Sec" style="width:60px" min="1">
+            <input class="mini-input" type="number" id="al-min" placeholder="Min" style="width:54px" min="0">
+            <input class="mini-input" type="number" id="al-sec" placeholder="Sec" style="width:54px" min="0" max="59">
             <select class="mini-input styled-select" id="al-sound">
               <option value="chime">Chime</option>
               <option value="pulse">Pulse</option>
@@ -1097,7 +1098,8 @@ const $sessionLbl  = document.getElementById('session-label');
 const $alertsList  = document.getElementById('alerts-list');
 const $presetsList = document.getElementById('presets-list');
 const $alLabel     = document.getElementById('al-label');
-const $alTime      = document.getElementById('al-time');
+const $alMin       = document.getElementById('al-min');
+const $alSec       = document.getElementById('al-sec');
 const $alSound     = document.getElementById('al-sound');
 const $presetName  = document.getElementById('preset-name');
 
@@ -1458,13 +1460,16 @@ $alertsList.addEventListener('click', e => {
 
 document.getElementById('btn-add-alert').addEventListener('click', () => {
   const label = $alLabel.value.trim() || 'Alert';
-  const time = parseInt($alTime.value);
+  const mins = parseInt($alMin.value) || 0;
+  const secs = parseInt($alSec.value) || 0;
+  const time = mins * 60 + secs;
   const sound = $alSound.value;
-  if (!time || time < 1) return;
+  if (time < 1) return;
   state.alerts.push({ label, time, sound, flash: 0.2 });
   state.alerts.sort((a,b) => b.time - a.time);
   $alLabel.value = '';
-  $alTime.value = '';
+  $alMin.value = '';
+  $alSec.value = '';
   renderAlerts();
   save();
 });
